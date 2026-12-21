@@ -18,8 +18,9 @@
  * ========================================================================== */
 
 class LuchadorVisual {
-  constructor(colores) {
+  constructor(colores, rasgos) {
     this.colores = colores;
+    this.rasgos = rasgos || {};
     this.artista = new ArtistaSprite();           // el que dibuja el muñeco
     this.textura = new THREE.CanvasTexture(this.artista.canvas);
     this.textura.magFilter = THREE.NearestFilter; // bordes nítidos (look retro)
@@ -41,7 +42,7 @@ class LuchadorVisual {
 
   /** Actualiza posición, espejo y la textura según la pose del Combate. */
   actualizar(lado, t) {
-    this.artista.dibujar(this.colores, lado.pose, t);
+    this.artista.dibujar(this.colores, lado.pose, t, this.rasgos);
     this.textura.needsUpdate = true; // avisar a Three.js que la imagen cambió
 
     this.plano.position.x = lado.x;
@@ -160,8 +161,8 @@ class Escenario {
         this.scene.remove(this.luchadores[cual].plano, this.luchadores[cual].sombra);
       }
     }
-    this.luchadores.a = new LuchadorVisual(combate.a.personaje.colores);
-    this.luchadores.b = new LuchadorVisual(combate.b.personaje.colores);
+    this.luchadores.a = new LuchadorVisual(combate.a.personaje.colores, combate.a.personaje.rasgos);
+    this.luchadores.b = new LuchadorVisual(combate.b.personaje.colores, combate.b.personaje.rasgos);
     for (const cual of ["a", "b"]) {
       this.scene.add(this.luchadores[cual].plano, this.luchadores[cual].sombra);
     }

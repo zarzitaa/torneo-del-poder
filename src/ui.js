@@ -1,19 +1,24 @@
 /* =============================================================================
- * ui.js  —  Interfaz: pantalla de selección + barras de vida (HUD)
+ * ui.js  —  Interfaz: selección + ficha de personaje + barras de vida (HUD)
  * =============================================================================
  *
  * CONCEPTOS (para Dante):
- *   - DOM: el árbol de elementos HTML. Con JS creamos y modificamos elementos
- *     (document.createElement, .appendChild, .classList, .style...).
+ *   - DOM: crear/modificar elementos HTML desde JS.
  *   - Callbacks: le pasamos funciones a la UI ("cuando toquen PELEAR, hacé esto").
- *   - Recorrer un array para construir tarjetas (ROSTER.forEach / map).
- *   - Reutilización: para el retrato de cada tarjeta usamos el MISMO
- *     ArtistaSprite que dibuja a los peleadores en 3D.
+ *   - Recorrer datos: forEach para las tarjetas; Object.entries para los atributos.
+ *   - Reutilización: el retrato de cada tarjeta usa el MISMO ArtistaSprite 3D.
+ *   - Modal: una ventana flotante (la ficha) que se muestra/oculta con clases CSS.
  * ========================================================================== */
+
+/* Nombres "lindos" para mostrar los atributos (la clave -> etiqueta). */
+const ETIQUETAS_ATRIBUTOS = {
+  ataque: "Ataque", defensa: "Defensa", especial: "Ataque especial",
+  mana: "Maná", estamina: "Estamina", poder: "Poder",
+  fuerza: "Fuerza", inteligencia: "Inteligencia",
+};
 
 class UI {
   constructor() {
-    // Guardamos referencias a los elementos del HTML.
     this.pantallaSeleccion = document.getElementById("pantalla-seleccion");
     this.pantallaJuego = document.getElementById("pantalla-juego");
     this.grilla = document.getElementById("grilla-personajes");
@@ -22,13 +27,14 @@ class UI {
     this.btnPelear = document.getElementById("btn-pelear");
     this.btnModo = document.getElementById("btn-modo");
     this.turnoTexto = document.getElementById("turno-texto");
+    this.modal = document.getElementById("modal-ficha");
 
     this.hud = document.getElementById("hud");
     this.banner = document.getElementById("banner");
 
-    this.seleccion = { a: null, b: null }; // ids elegidos
-    this.turno = "a";     // a quién le toca elegir
-    this.vsCPU = true;    // modo por defecto: 1 jugador
+    this.seleccion = { a: null, b: null };
+    this.turno = "a";
+    this.vsCPU = true;
   }
 
   /* ----------------------- PANTALLA DE SELECCIÓN --------------------------- */
@@ -36,13 +42,13 @@ class UI {
   construirSeleccion(roster, alPelear) {
     this.grilla.innerHTML = "";
     roster.forEach((ficha) => {
-      const card = document.createElement("button");
+      const card = document.createElement("div");
       card.className = "card";
       card.dataset.id = ficha.id;
+      card.tabIndex = 0;
 
-      // Retrato: dibujamos al personaje en un mini-canvas (reusa el artista).
       const artista = new ArtistaSprite();
-      artista.dibujar(ficha.colores, "idle", 0.2);
+      artista.dibujar(ficha.colores, "idle", 0.2, ficha.rasgos);
       artista.canvas.className = "retrato";
 
       const nombre = document.createElement("div");
@@ -52,9 +58,20 @@ class UI {
       apodo.className = "card-apodo";
       apodo.textContent = ficha.apodo;
 
+      // Botón "ficha": abre el detalle sin seleccionar el personaje.
+      const fichaBtn = document.createElement("span");
+      fichaBtn.className = "ficha-btn";
+      fichaBtn.textContent = "ⓘ ficha";
+      fichaBtn.setAttribute("role", "button");
+      fichaBtn.addEventListener("click", (e) => {
+        e.stopPropagation(); // no seleccionar al ver la ficha
+        this.mostrarFicha(ficha);
+      });
+
       card.appendChild(artista.canvas);
       card.appendChild(nombre);
       card.appendChild(apodo);
+      card.appendChild(fichaBtn);
       card.addEventListener("click", () => this._elegir(ficha));
       this.grilla.appendChild(card);
     });
@@ -64,18 +81,16 @@ class UI {
         alPelear(this.seleccion.a, this.seleccion.b, this.vsCPU);
       }
     });
-
     this.btnModo.addEventListener("click", () => {
       this.vsCPU = !this.vsCPU;
       this._refrescarEstado();
     });
-
     this._refrescarEstado();
   }
 
   _elegir(ficha) {
     this.seleccion[this.turno] = ficha.id;
-    this.turno = this.turno === "a" ? "b" : "a"; // alterna de slot
+    this.turno = this.turno === "a" ? "b" : "a";
     this._refrescarEstado();
   }
 
@@ -91,7 +106,6 @@ class UI {
     this.btnPelear.disabled = !listo;
     this.btnPelear.classList.toggle("activo", !!listo);
 
-    // marcar seleccionados en la grilla
     for (const card of this.grilla.children) {
       const id = card.dataset.id;
       card.classList.toggle("elegido-a", id === this.seleccion.a);
@@ -106,12 +120,58 @@ class UI {
     cont.innerHTML = "";
     if (ficha) {
       const artista = new ArtistaSprite();
-      artista.dibujar(ficha.colores, "idle", 0.2);
+      artista.dibujar(ficha.colores, "idle", 0.2, ficha.rasgos);
       cont.appendChild(artista.canvas);
       slot.querySelector(".slot-nombre").textContent = ficha.nombre;
     } else {
       slot.querySelector(".slot-nombre").textContent = "—";
     }
+  }
+
+  /* ------------------------------- FICHA ---------------------------------- */
+
+  /** Muestra la ficha (descripción + estadísticas) de un personaje. */
+  mostrarFicha(ficha) {
+    const artista = new ArtistaSprite();
+    artista.dibujar(ficha.colores, "idle", 0.2, ficha.rasgos);
+
+    // Barras de atributos: recorremos el objeto `atributos`.
+    const barras = Object.entries(ficha.atributos).map(([clave, valor]) => {
+      const etq = ETIQUETAS_ATRIBUTOS[clave] || clave;
+      return `<div class="attr">
+        <span class="attr-lbl">${etq}</span>
+        <span class="attr-bar"><span style="width:${valor}%"></span></span>
+        <span class="attr-num">${valor}</span>
+      </div>`;
+    }).join("");
+
+    // Stats de combate (los que usa el motor de pelea).
+    const s = ficha.stats;
+
+    this.modal.innerHTML = `
+      <div class="ficha">
+        <button class="ficha-cerrar" aria-label="Cerrar">✕</button>
+        <div class="ficha-top">
+          <div class="ficha-retrato"></div>
+          <div>
+            <div class="ficha-nombre">${ficha.nombre}</div>
+            <div class="ficha-apodo">${ficha.apodo}</div>
+            <div class="ficha-combate">
+              ❤ ${s.salud} &nbsp; 🗡 ${s.fuerza} &nbsp; 🏃 ${s.velocidad} &nbsp; 🛡 ${s.defensa}
+            </div>
+          </div>
+        </div>
+        <p class="ficha-desc">${ficha.descripcion}</p>
+        <div class="ficha-especial"><b>Especial:</b> ${ficha.especial.nombre} — ${ficha.especial.descripcion}</div>
+        <div class="ficha-attrs">${barras}</div>
+        <div class="ficha-frases"><b>Frases:</b> ${ficha.frases.map((f) => `“${f}”`).join(" · ")}</div>
+      </div>`;
+    this.modal.querySelector(".ficha-retrato").appendChild(artista.canvas);
+    this.modal.classList.remove("oculto");
+
+    const cerrar = () => this.modal.classList.add("oculto");
+    this.modal.querySelector(".ficha-cerrar").addEventListener("click", cerrar);
+    this.modal.addEventListener("click", (e) => { if (e.target === this.modal) cerrar(); });
   }
 
   /* ----------------------------- CAMBIO DE PANTALLA ------------------------ */
@@ -154,14 +214,13 @@ class UI {
     this.energiaB.style.width = combate.b.personaje.energia + "%";
   }
 
-  /** Texto flotante de daño sobre el que recibió el golpe. */
   textoFlotante(texto, ladoDerecho, resaltado) {
     const el = document.createElement("div");
     el.className = "texto-dano" + (resaltado ? " especial" : "");
     el.textContent = texto;
     el.style.left = ladoDerecho ? "70%" : "30%";
     this.pantallaJuego.appendChild(el);
-    setTimeout(() => el.remove(), 900); // se borra solo
+    setTimeout(() => el.remove(), 900);
   }
 
   mostrarGanador(combate, alRevancha, alMenu) {
@@ -169,7 +228,7 @@ class UI {
     this.banner.innerHTML = `
       <div class="ko">¡K.O.!</div>
       <div class="ganador">Gana ${g.nombre}</div>
-      <div class="frase">"${g.frase}"</div>
+      <div class="frase">"${g.fraseGanador()}"</div>
       <div class="banner-botones">
         <button id="btn-revancha">Revancha</button>
         <button id="btn-menu">Elegir otros</button>
