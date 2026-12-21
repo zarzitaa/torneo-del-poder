@@ -84,6 +84,17 @@
     #btn-pelear.activo { background: var(--azure); color: #04121f; cursor: pointer; }
     .ayuda { font-size: 12px; opacity: 0.6; text-align: center; }
 
+    /* Selector de escenario */
+    .escenario-sel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .esc-label { font-size: 13px; color: var(--azure); font-weight: 700; }
+    #escenarios-pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .pill-esc {
+      background: var(--panel); border: 1px solid var(--azure-osc); color: var(--texto);
+      padding: 6px 12px; border-radius: 20px; font-size: 12px; cursor: pointer;
+    }
+    .pill-esc:hover { border-color: var(--azure); }
+    .pill-esc.activo { background: var(--azure); color: #04121f; border-color: var(--azure); font-weight: 700; }
+
     /* ------------------------- PANTALLA DE JUEGO ------------------------- */
     #pantalla-juego { position: relative; height: 100vh; }
     #lienzo-3d { position: absolute; inset: 0; }
@@ -217,6 +228,11 @@
 
     <div id="grilla-personajes"><!-- las tarjetas se generan con JS (ui.js) --></div>
 
+    <div class="escenario-sel">
+      <span class="esc-label">Escenario:</span>
+      <div id="escenarios-pills"><!-- los pills se generan con JS (ui.js) --></div>
+    </div>
+
     <button id="btn-pelear" disabled>¡PELEAR!</button>
     <div class="ayuda">J1: A/D moverse · J golpe · K especial &nbsp;|&nbsp; J2: ← → moverse · , golpe · . especial</div>
   </section>
@@ -241,6 +257,7 @@
     y los de más abajo usan las de más arriba.
   -->
   <script src="src/personajes.js"></script>
+  <script src="src/escenarios.js"></script>
   <script src="src/sprite-artista.js"></script>
   <script src="src/motor.js"></script>
   <script src="src/escenario.js"></script>

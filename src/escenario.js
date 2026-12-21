@@ -73,8 +73,9 @@ class Escenario {
     this.camera.lookAt(0, 2, 0);
 
     this._crearLuces();
-    this._crearEscenografia();
 
+    this.fondoMesh = null;  // se crean al elegir escenario (ponerEscenario)
+    this.pisoMesh = null;
     this.luchadores = { a: null, b: null };
     this.efectos = []; // destellos de impacto temporales
 
@@ -91,64 +92,46 @@ class Escenario {
     this.scene.add(foco);
   }
 
-  _crearEscenografia() {
-    // PISO: un plano acostado con un gradiente dibujado en canvas.
-    const pisoTex = new THREE.CanvasTexture(this._lienzoPiso());
-    const piso = new THREE.Mesh(
+  /**
+   * Pone (o cambia) el escenario. `esc` viene de escenarios.js y trae las
+   * funciones `fondo(ctx,w,h)` y `piso(ctx,w,h)` que dibujan ese lugar.
+   */
+  ponerEscenario(esc) {
+    // Color de ambiente (cielo/agua) + neblina del mismo color para profundidad.
+    this.scene.background = new THREE.Color(esc.ambiente || "#0a1020");
+    this.scene.fog = new THREE.Fog(esc.ambiente || "#0a1020", 16, 34);
+
+    // Sacar el escenario anterior (si lo hubiera) y liberar su memoria.
+    this._quitarMesh(this.pisoMesh);
+    this._quitarMesh(this.fondoMesh);
+
+    // PISO: dibujamos con esc.piso en un canvas y lo usamos de textura.
+    const cp = document.createElement("canvas"); cp.width = cp.height = 512;
+    esc.piso(cp.getContext("2d"), 512, 512);
+    this.pisoMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 24),
-      new THREE.MeshStandardMaterial({ map: pisoTex })
+      new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cp) })
     );
-    piso.rotation.x = -Math.PI / 2;
-    this.scene.add(piso);
+    this.pisoMesh.rotation.x = -Math.PI / 2;
+    this.scene.add(this.pisoMesh);
 
-    // FONDO: un plano grande con un degradé de arena.
-    const fondoTex = new THREE.CanvasTexture(this._lienzoFondo());
-    const fondo = new THREE.Mesh(
+    // FONDO: un plano grande detrás, con esc.fondo.
+    const cf = document.createElement("canvas"); cf.width = 1024; cf.height = 512;
+    esc.fondo(cf.getContext("2d"), 1024, 512);
+    this.fondoMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(50, 22),
-      new THREE.MeshBasicMaterial({ map: fondoTex })
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cf) })
     );
-    fondo.position.set(0, 7, -10);
-    this.scene.add(fondo);
+    this.fondoMesh.position.set(0, 7, -10);
+    this.scene.add(this.fondoMesh);
   }
 
-  /** Dibuja el piso en un canvas (cuadrícula tipo ring). */
-  _lienzoPiso() {
-    const c = document.createElement("canvas");
-    c.width = c.height = 512;
-    const x = c.getContext("2d");
-    const g = x.createLinearGradient(0, 0, 0, 512);
-    g.addColorStop(0, "#15305a");
-    g.addColorStop(1, "#0a1830");
-    x.fillStyle = g;
-    x.fillRect(0, 0, 512, 512);
-    x.strokeStyle = "rgba(120,180,255,0.25)";
-    x.lineWidth = 2;
-    for (let i = 0; i <= 512; i += 32) { // cuadrícula (ciclo for)
-      x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke();
-      x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke();
-    }
-    return c;
-  }
-
-  /** Dibuja el fondo del coliseo. */
-  _lienzoFondo() {
-    const c = document.createElement("canvas");
-    c.width = 1024; c.height = 512;
-    const x = c.getContext("2d");
-    const g = x.createLinearGradient(0, 0, 0, 512);
-    g.addColorStop(0, "#1b2a4a");
-    g.addColorStop(0.6, "#24386b");
-    g.addColorStop(1, "#0e1b36");
-    x.fillStyle = g;
-    x.fillRect(0, 0, 1024, 512);
-    // gradas / luces de fondo
-    x.fillStyle = "rgba(255,255,255,0.06)";
-    for (let i = 0; i < 1024; i += 24) x.fillRect(i, 120, 10, 300);
-    x.fillStyle = "rgba(127,212,255,0.5)";
-    for (let i = 60; i < 1024; i += 160) { // reflectores
-      x.beginPath(); x.arc(i, 70, 18, 0, Math.PI * 2); x.fill();
-    }
-    return c;
+  _quitarMesh(mesh) {
+    if (!mesh) return;
+    this.scene.remove(mesh);
+    if (mesh.material.map) mesh.material.map.dispose();
+    mesh.material.dispose();
+    mesh.geometry.dispose();
   }
 
   /* --------------------------- MONTAR PELEADORES --------------------------- */

@@ -25,16 +25,19 @@
   const escenario = new Escenario(contenedor);
   const reloj = new THREE.Clock(); // mide el tiempo para el bucle
 
-  let combate = null; // la pelea actual (se crea al elegir personajes)
+  let combate = null;          // la pelea actual (se crea al elegir personajes)
+  let escenarioActual = null;  // id del escenario elegido (para la revancha)
 
   /* ----------------------- empezar una pelea ------------------------------- */
-  function comenzarPelea(idA, idB, vsCPU) {
+  function comenzarPelea(idA, idB, vsCPU, idEscenario) {
     // 1) creamos dos Personajes a partir de sus fichas (new Personaje)
     const p1 = new Personaje(buscarFicha(idA));
     const p2 = new Personaje(buscarFicha(idB));
 
     // 2) armamos el Combate (la lógica) y lo mostramos (los gráficos)
     combate = new Combate(p1, p2, vsCPU);
+    escenarioActual = idEscenario;
+    escenario.ponerEscenario(buscarEscenario(idEscenario)); // el lugar elegido
     escenario.montar(combate);
     ui.construirHUD(combate);
     ui.actualizarHUD(combate);
@@ -103,7 +106,7 @@
     const idA = combate.a.personaje.id;
     const idB = combate.b.personaje.id;
     const vsCPU = combate.cpu;
-    comenzarPelea(idA, idB, vsCPU);
+    comenzarPelea(idA, idB, vsCPU, escenarioActual);
   }
 
   function volverAlMenu() {

@@ -27,6 +27,7 @@ class UI {
     this.btnPelear = document.getElementById("btn-pelear");
     this.btnModo = document.getElementById("btn-modo");
     this.turnoTexto = document.getElementById("turno-texto");
+    this.escenariosPills = document.getElementById("escenarios-pills");
     this.modal = document.getElementById("modal-ficha");
 
     this.hud = document.getElementById("hud");
@@ -35,6 +36,7 @@ class UI {
     this.seleccion = { a: null, b: null };
     this.turno = "a";
     this.vsCPU = true;
+    this.escenario = ESCENARIOS[0].id; // escenario elegido (por defecto el 1º)
   }
 
   /* ----------------------- PANTALLA DE SELECCIÓN --------------------------- */
@@ -78,14 +80,40 @@ class UI {
 
     this.btnPelear.addEventListener("click", () => {
       if (this.seleccion.a && this.seleccion.b) {
-        alPelear(this.seleccion.a, this.seleccion.b, this.vsCPU);
+        alPelear(this.seleccion.a, this.seleccion.b, this.vsCPU, this.escenario);
       }
     });
     this.btnModo.addEventListener("click", () => {
       this.vsCPU = !this.vsCPU;
       this._refrescarEstado();
     });
+
+    this._construirEscenarios();
     this._refrescarEstado();
+  }
+
+  /** Crea los "pills" para elegir escenario (recorre ESCENARIOS). */
+  _construirEscenarios() {
+    this.escenariosPills.innerHTML = "";
+    ESCENARIOS.forEach((esc) => {
+      const pill = document.createElement("button");
+      pill.className = "pill-esc";
+      pill.textContent = esc.nombre;
+      pill.title = esc.descripcion;
+      pill.addEventListener("click", () => {
+        this.escenario = esc.id;
+        this._refrescarEscenarios();
+      });
+      this.escenariosPills.appendChild(pill);
+    });
+    this._refrescarEscenarios();
+  }
+
+  _refrescarEscenarios() {
+    const pills = this.escenariosPills.children;
+    ESCENARIOS.forEach((esc, i) => {
+      pills[i].classList.toggle("activo", esc.id === this.escenario);
+    });
   }
 
   _elegir(ficha) {
