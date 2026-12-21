@@ -123,7 +123,9 @@ class Combate {
    * vuelve a "idle", mueve la IA y revisa si la pelea terminó.
    */
   actualizar(dt) {
-    this.eventos = []; // vaciamos los eventos del frame anterior
+    // OJO: NO vaciamos this.eventos acá. El jugador ataca ANTES de llamar a
+    // actualizar(), así que sus eventos (golpe, ko) ya están en la lista; si la
+    // vaciáramos acá, se perderían. El vaciado lo hace main.js al empezar el frame.
     for (const lado of [this.a, this.b]) {
       // bajar temporizadores (nunca por debajo de 0)
       lado.cooldown = Math.max(0, lado.cooldown - dt);

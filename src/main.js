@@ -52,6 +52,9 @@
     const t = reloj.getElapsedTime();
 
     if (combate) {
+      // --- 0) vaciar los eventos del frame anterior (antes de generar nuevos) ---
+      combate.eventos = [];
+
       // --- 1) ENTRADA: movimiento continuo mientras se aprieta la tecla ---
       const dirA = controles.movimiento("a");
       if (dirA !== 0) combate.mover("a", dirA, dt);
