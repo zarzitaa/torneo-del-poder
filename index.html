@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torneo del Poder — Simulador de Pelea</title>
+
+  <!--
+    CONCEPTOS (para Dante):
+      - HTML = la ESTRUCTURA (qué elementos hay).
+      - CSS  = el ESTILO (cómo se ven).  [está acá abajo, en <style>]
+      - JS   = el COMPORTAMIENTO (qué hacen).  [los <script> del final]
+    El tema de colores es AZUL tipo "Azure", como el HTML de tu tarea.
+  -->
+  <style>
+    :root {
+      --azure: #2bb3ff;
+      --azure-osc: #0e3a66;
+      --fondo: #0a1020;
+      --panel: #10203a;
+      --texto: #e8f1ff;
+      --rosa: #ff7ab6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--fondo); color: var(--texto);
+      font-family: "Segoe UI", system-ui, Arial, sans-serif;
+      height: 100vh; overflow: hidden;
+    }
+    .oculto { display: none !important; }
+
+    /* ----------------------- PANTALLA DE SELECCIÓN ----------------------- */
+    #pantalla-seleccion {
+      height: 100vh; display: flex; flex-direction: column;
+      padding: 16px 24px; gap: 12px;
+    }
+    .titulo { font-size: 28px; font-weight: 800; letter-spacing: 1px; }
+    .titulo span { color: var(--azure); }
+    .subtitulo { opacity: 0.7; margin-top: -6px; font-size: 14px; }
+
+    .barra-superior { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    #turno-texto { font-weight: 700; color: var(--azure); }
+    #btn-modo {
+      margin-left: auto; background: var(--panel); color: var(--texto);
+      border: 1px solid var(--azure-osc); padding: 8px 14px; border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .slots { display: flex; gap: 16px; }
+    .slot {
+      flex: 1; background: var(--panel); border: 2px solid var(--azure-osc);
+      border-radius: 12px; padding: 10px; display: flex; align-items: center; gap: 12px;
+    }
+    .slot-etiqueta { font-size: 12px; opacity: 0.7; text-transform: uppercase; }
+    .slot-nombre { font-size: 20px; font-weight: 700; }
+    .slot-retrato canvas { width: 72px; height: 72px; image-rendering: pixelated; }
+    #slot-a { border-color: var(--azure); }
+    #slot-b { border-color: var(--rosa); }
+
+    /* Grilla de personajes */
+    #grilla-personajes {
+      flex: 1; overflow-y: auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 12px; padding: 4px;
+    }
+    .card {
+      background: var(--panel); border: 2px solid transparent; border-radius: 12px;
+      padding: 8px; cursor: pointer; color: var(--texto);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: transform 0.08s, border-color 0.08s;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--azure); }
+    .card .retrato { width: 96px; height: 96px; image-rendering: pixelated; }
+    .card-nombre { font-weight: 700; }
+    .card-apodo { font-size: 11px; opacity: 0.6; }
+    .card.elegido-a { border-color: var(--azure); box-shadow: 0 0 0 2px var(--azure) inset; }
+    .card.elegido-b { border-color: var(--rosa); box-shadow: 0 0 0 2px var(--rosa) inset; }
+
+    #btn-pelear {
+      align-self: center; font-size: 20px; font-weight: 800; letter-spacing: 2px;
+      padding: 12px 48px; border-radius: 10px; border: none; cursor: not-allowed;
+      background: #26384f; color: #7e8ca0;
+    }
+    #btn-pelear.activo { background: var(--azure); color: #04121f; cursor: pointer; }
+    .ayuda { font-size: 12px; opacity: 0.6; text-align: center; }
+
+    /* Selector de escenario */
+    .escenario-sel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .esc-label { font-size: 13px; color: var(--azure); font-weight: 700; }
+    #escenarios-pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .pill-esc {
+      background: var(--panel); border: 1px solid var(--azure-osc); color: var(--texto);
+      padding: 6px 12px; border-radius: 20px; font-size: 12px; cursor: pointer;
+    }
+    .pill-esc:hover { border-color: var(--azure); }
+    .pill-esc.activo { background: var(--azure); color: #04121f; border-color: var(--azure); font-weight: 700; }
+
+    /* ------------------------- PANTALLA DE JUEGO ------------------------- */
+    #pantalla-juego { position: relative; height: 100vh; }
+    #lienzo-3d { position: absolute; inset: 0; }
+
+    #hud {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+      display: flex; align-items: flex-start; gap: 16px; padding: 14px 20px;
+      pointer-events: none;
+    }
+    .barra-lado { flex: 1; }
+    .barra-lado.der { text-align: right; }
+    .peleador-nombre { font-weight: 800; font-size: 18px; margin-bottom: 4px;
+      text-shadow: 0 2px 4px #000; }
+    .vida-contenedor {
+      height: 20px; background: #3a0d0d; border: 2px solid #000; border-radius: 6px;
+      overflow: hidden;
+    }
+    .vida { height: 100%; width: 100%; background: linear-gradient(90deg,#39d353,#b7ff00);
+      transition: width 0.15s; }
+    .barra-lado.der .vida-contenedor { transform: scaleX(-1); } /* se vacía hacia afuera */
+    .energia-contenedor {
+      height: 8px; margin-top: 4px; background: #0b1a2e; border: 1px solid #06101d;
+      border-radius: 4px; overflow: hidden;
+    }
+    .energia { height: 100%; width: 0%; background: linear-gradient(90deg,#2bb3ff,#7fd4ff);
+      transition: width 0.15s; }
+    .barra-lado.der .energia-contenedor { transform: scaleX(-1); }
+    .vs { font-weight: 900; font-size: 24px; color: var(--azure); align-self: center;
+      text-shadow: 0 2px 4px #000; }
+
+    /* Texto de daño flotante */
+    .texto-dano {
+      position: absolute; top: 45%; transform: translate(-50%, 0);
+      font-weight: 900; font-size: 28px; color: #fff; text-shadow: 0 3px 6px #000;
+      z-index: 3; animation: subir 0.9s ease-out forwards; pointer-events: none;
+    }
+    .texto-dano.especial { color: var(--azure); font-size: 34px; }
+    @keyframes subir {
+      0% { opacity: 1; top: 48%; }
+      100% { opacity: 0; top: 30%; }
+    }
+
+    /* Cartel de ganador */
+    #banner {
+      position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px;
+      background: rgba(4,8,16,0.72); text-align: center;
+    }
+    #banner .ko { font-size: 72px; font-weight: 900; color: #ff4d4d; text-shadow: 0 4px 10px #000; }
+    #banner .ganador { font-size: 32px; font-weight: 800; }
+    #banner .frase { font-style: italic; opacity: 0.85; color: var(--azure); }
+    .banner-botones { display: flex; gap: 12px; margin-top: 10px; }
+    .banner-botones button {
+      font-size: 16px; font-weight: 700; padding: 10px 22px; border-radius: 8px;
+      border: none; cursor: pointer; background: var(--azure); color: #04121f;
+    }
+    #banner #btn-menu { background: var(--panel); color: var(--texto); border: 1px solid var(--azure-osc); }
+
+    .hint-controles {
+      position: absolute; bottom: 10px; left: 0; right: 0; text-align: center;
+      font-size: 12px; opacity: 0.6; z-index: 2; pointer-events: none;
+    }
+
+    /* ----------------------------- FICHA (modal) ------------------------- */
+    .card { position: relative; }
+    .ficha-btn {
+      position: absolute; top: 6px; right: 8px; font-size: 11px;
+      color: var(--azure); opacity: 0.75; cursor: pointer;
+    }
+    .ficha-btn:hover { opacity: 1; text-decoration: underline; }
+
+    #modal-ficha {
+      position: fixed; inset: 0; z-index: 10; padding: 20px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(4, 8, 16, 0.75);
+    }
+    .ficha {
+      position: relative; background: var(--panel); border: 2px solid var(--azure-osc);
+      border-radius: 14px; padding: 20px; max-width: 460px; width: 100%;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .ficha-cerrar {
+      position: absolute; top: 10px; right: 10px; background: none; border: none;
+      color: var(--texto); font-size: 18px; cursor: pointer;
+    }
+    .ficha-top { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+    .ficha-retrato canvas { width: 96px; height: 96px; image-rendering: pixelated; }
+    .ficha-nombre { font-size: 22px; font-weight: 800; }
+    .ficha-apodo { color: var(--azure); font-weight: 700; }
+    .ficha-combate { margin-top: 6px; font-size: 14px; opacity: 0.85; }
+    .ficha-desc { font-size: 14px; line-height: 1.5; opacity: 0.9; }
+    .ficha-especial { font-size: 13px; margin: 8px 0; }
+    .ficha-attrs { display: grid; gap: 6px; margin: 12px 0; }
+    .attr { display: grid; grid-template-columns: 110px 1fr 28px; align-items: center; gap: 8px; font-size: 12px; }
+    .attr-bar { height: 10px; background: #0b1a2e; border-radius: 5px; overflow: hidden; }
+    .attr-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #2bb3ff, #7fd4ff); }
+    .attr-num { text-align: right; opacity: 0.8; }
+    .ficha-frases { font-size: 12px; opacity: 0.85; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- ====================== PANTALLA 1: SELECCIÓN ====================== -->
+  <section id="pantalla-seleccion">
+    <div>
+      <div class="titulo">⚔️ Torneo del <span>Poder</span></div>
+      <div class="subtitulo">Simulador de pelea — proyecto de aprendizaje de Dante (POO, Three.js, JS)</div>
+    </div>
+
+    <div class="barra-superior">
+      <span id="turno-texto">Elegí personaje para: Jugador 1</span>
+      <button id="btn-modo">Modo: 1 Jugador</button>
+    </div>
+
+    <div class="slots">
+      <div class="slot" id="slot-a">
+        <div class="slot-retrato"></div>
+        <div>
+          <div class="slot-etiqueta">Jugador 1</div>
+          <div class="slot-nombre">—</div>
+        </div>
+      </div>
+      <div class="slot" id="slot-b">
+        <div class="slot-retrato"></div>
+        <div>
+          <div class="slot-etiqueta">CPU</div>
+          <div class="slot-nombre">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="grilla-personajes"><!-- las tarjetas se generan con JS (ui.js) --></div>
+
+    <div class="escenario-sel">
+      <span class="esc-label">Escenario:</span>
+      <div id="escenarios-pills"><!-- los pills se generan con JS (ui.js) --></div>
+    </div>
+
+    <button id="btn-pelear" disabled>¡PELEAR!</button>
+    <div class="ayuda">J1: A/D moverse · J golpe · K especial &nbsp;|&nbsp; J2: ← → moverse · , golpe · . especial</div>
+  </section>
+
+  <!-- ====================== PANTALLA 2: JUEGO ====================== -->
+  <section id="pantalla-juego" class="oculto">
+    <div id="hud"></div>
+    <div id="lienzo-3d"><!-- acá Three.js inserta el <canvas> 3D --></div>
+    <div class="hint-controles">A/D moverse · J golpe · K especial (cargá la barra celeste)</div>
+    <div id="banner" class="oculto"></div>
+  </section>
+
+  <!-- Ficha de personaje (modal). Se llena desde ui.js al tocar "ⓘ ficha". -->
+  <div id="modal-ficha" class="oculto"></div>
+
+  <!-- =========================== SCRIPTS =========================== -->
+  <!-- Three.js (build global "THREE") desde CDN. Necesita internet la 1ª vez. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!--
+    IMPORTANTE: el orden importa. Cada archivo deja sus clases en `window`,
+    y los de más abajo usan las de más arriba.
+  -->
+  <script src="src/personajes.js"></script>
+  <script src="src/escenarios.js"></script>
+  <script src="src/sprite-artista.js"></script>
+  <script src="src/motor.js"></script>
+  <script src="src/escenario.js"></script>
+  <script src="src/controles.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
