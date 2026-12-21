@@ -49,6 +49,14 @@ Dante · Panza · Paolo · Juanma · Cayo · Albert · Guille · Fer · Oliver �
 Edu · Tobi · Pame.
 
 > Son **borradores**: cambiá nombres, colores, stats, especiales y frases a gusto.
+> Tocá "ⓘ ficha" en cada tarjeta para ver su descripción y estadísticas.
+
+## 🗺️ Escenarios
+
+Antes de pelear elegís el lugar (dibujados en estilo propio, inspirados en
+lugares reales): **Edificio Bepsa** (7 pisos + azotea), **Bepsa Lab** (piso 7),
+**Frente a Automotor** (Artigas), **Estacionamiento S2**, **Costanera bajo agua**
+y **Bepsa España** (frente al Biggie). Se agregan/editan en `src/escenarios.js`.
 
 ## 🗂️ Estructura del proyecto
 
@@ -59,9 +67,10 @@ torneo-del-poder/
 ├─ CONCEPTOS.md          # 👉 roadmap de conceptos ↔ código (empezá por acá)
 └─ src/
    ├─ personajes.js      # ROSTER (datos) + clase Personaje (POO, herencia)
-   ├─ sprite-artista.js  # dibuja cada peleador en 2D (canvas), con poses
+   ├─ escenarios.js      # los 6 escenarios (fondos dibujados a mano en canvas)
+   ├─ sprite-artista.js  # dibuja cada peleador en 2D (canvas), con poses y rasgos
    ├─ motor.js           # LÓGICA de la pelea (vida, especiales, IA, KO)
-   ├─ escenario.js       # GRÁFICOS 3D con Three.js (sprites en planos)
+   ├─ escenario.js       # GRÁFICOS 3D con Three.js (sprites + escenario en planos)
    ├─ controles.js       # teclado
    ├─ ui.js              # pantalla de selección + barras de vida (HUD)
    └─ main.js            # une todo + el bucle del juego (game loop)
