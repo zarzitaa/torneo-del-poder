@@ -197,6 +197,7 @@ class ArtistaSprite {
     // Brazo trasero
     ctx.beginPath(); ctx.moveTo(-ax, 92);
     if (pose === "especial") ctx.lineTo(-48, 40);
+    else if (pose === "bloquear")ctx.lineTo(-12,55);
     else ctx.lineTo(-ax - 12, 150 + (pose === "caminar" ? -swing : 0));
     ctx.stroke();
 
@@ -204,6 +205,7 @@ class ArtistaSprite {
     ctx.beginPath(); ctx.moveTo(ax, 92);
     if (pose === "atacar") ctx.lineTo(70, 96);
     else if (pose === "especial") ctx.lineTo(55, 36);
+    else if (pose === "bloquear") ctx.lineTo(25, 45);
     else ctx.lineTo(ax + 12, 150 + (pose === "caminar" ? swing : 0));
     ctx.stroke();
 
@@ -212,6 +214,7 @@ class ArtistaSprite {
     ctx.beginPath();
     if (pose === "atacar") ctx.arc(74, 96, 12, 0, Math.PI * 2);
     else if (pose === "especial") ctx.arc(58, 32, 12, 0, Math.PI * 2);
+    else if (pose === "bloquear") ctx.arc(25, 45, 10, 0, Math.PI * 2);
     else ctx.arc(ax + 12, 152, 10, 0, Math.PI * 2);
     ctx.fill();
 

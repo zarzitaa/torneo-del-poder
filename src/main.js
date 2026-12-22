@@ -24,6 +24,15 @@
   const controles = new Controles();
   const escenario = new Escenario(contenedor);
   const reloj = new THREE.Clock(); // mide el tiempo para el bucle
+  const sonidoGolpe = new Audio("assets/sonidos/golpe.wav");
+  const sonidoEspecial = new Audio("assets/sonidos/especial.wav");
+  sonidoGolpe.volume = 0.45;
+  sonidoEspecial.volume = 0.45;
+
+  function reproducirSonido(sonido) {
+    sonido.currentTime = 0;
+    sonido.play().catch(() => {}); // si el navegador bloquea el audio, la pelea continúa
+  }
 
   let combate = null;          // la pelea actual (se crea al elegir personajes)
   let escenarioActual = null;  // id del escenario elegido (para la revancha)
@@ -69,6 +78,8 @@
         if (accion.jugador === "b" && combate.cpu) continue;
         if (accion.tipo === "atacar") combate.atacar(accion.jugador);
         if (accion.tipo === "especial") combate.especial(accion.jugador);
+        if (accion.tipo === "bloquear") combate.bloquear(accion.jugador);
+        if (accion.tipo === "saltar") combate.saltar(accion.jugador);
       }
 
       // --- 3) LÓGICA: avanzar la simulación un paso ---
@@ -86,26 +97,35 @@
   /* --------------------- reaccionar a los eventos ------------------------- */
   function procesarEvento(ev) {
     if (ev.tipo === "golpe") {
+      reproducirSonido(sonidoGolpe);
       ui.textoFlotante("-" + ev.dano, ev.quien === "a", false);
       escenario.efectoImpacto(ev.x, 0xffffff);
     }
     if (ev.tipo === "especial") {
+      reproducirSonido(sonidoEspecial);
       ui.textoFlotante(ev.nombre + " -" + ev.dano, ev.quien === "a", true);
       const color = ev.quien === "a" ? 0x7fd4ff : 0xff7ab6;
       escenario.efectoImpacto(ev.x, color);
     }
     if (ev.tipo === "ko") {
-      // esperar un instante y mostrar el cartel de ganador
+      // El mismo cartel permite avanzar al próximo round o iniciar una revancha.
+      const combateActual = combate;
       setTimeout(() => {
-        ui.mostrarGanador(combate, revancha, volverAlMenu);
+        if (combate !== combateActual) return;
+        const continuar = combate.estado === "terminado" ? revancha : siguienteRound;
+        ui.mostrarGanador(combate, continuar, volverAlMenu);
       }, 700);
     }
   }
 
+  function siguienteRound() {
+    combate.siguienteRound();
+    ui.actualizarHUD(combate);
+    ui.mostrarJuego();
+  }
+
   function revancha() {
-    // reiniciar a los MISMOS personajes
-    combate.a.personaje.reset();
-    combate.b.personaje.reset();
+    // Una revancha comienza una serie nueva con los mismos personajes.
     const idA = combate.a.personaje.id;
     const idB = combate.b.personaje.id;
     const vsCPU = combate.cpu;

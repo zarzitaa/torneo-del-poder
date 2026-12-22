@@ -46,6 +46,7 @@ class LuchadorVisual {
     this.textura.needsUpdate = true; // avisar a Three.js que la imagen cambió
 
     this.plano.position.x = lado.x;
+    this.plano.position.y = 2 + lado.y;
     this.sombra.position.x = lado.x;
     // El arte mira a la derecha por defecto; si debe mirar a la izquierda, espejamos.
     this.plano.scale.x = lado.mirandoDerecha ? 1 : -1;

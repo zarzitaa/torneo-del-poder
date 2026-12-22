@@ -154,6 +154,17 @@ const ROSTER = [
     especial: { nombre: "Caso de Prueba Límite", descripcion: "Rompe tu defensa con el peor escenario.", dano: 30 },
     frases: ["Tobi, hacé esto.", "Oki, Oscar.", "Trabajé, Negro Paolo.", "Hagamos asado.", "Mis amigas les invitan."],
   },
+
+  {
+    id: "zambobo", nombre: "Zambobo", apodo: "El Hacker",
+    descripcion: "Peleador rápido e inteligente, con lentes y ropa verde.",
+    colores: { piel: "#e7b48a", pelo: "#111111", ropa: "#ff0000", detalle: "#111111", aura: "#ff9900" },
+    rasgos: { cuerpo: "flaco", lentes: "cuadrados", lentesColor: "#141414" },
+    stats: { salud: 150, fuerza: 20, velocidad: 4, defensa: 6 },
+    atributos: { ataque: 75, defensa: 60, especial: 80, mana: 70, estamina: 85, poder: 75, fuerza: 65, inteligencia: 90 },
+    especial: { nombre: "Hackeo Total", descripcion: "Explota las debilidades del rival.", dano: 30 },
+    frases: ["¡Sistema hackeado!", "Acceso concedido.", "Encontré tu vulnerabilidad."],
+  },
 ];
 
 /* -----------------------------------------------------------------------------
@@ -182,16 +193,17 @@ class Personaje {
   estaVivo() { return this.salud > 0; }
 
   /** Recibe daño; la defensa resta parte (mínimo 1). Versión mejorada de recibirDaño(). */
-  recibirDano(cantidad) {
-    const danoReal = Math.max(1, cantidad - this.defensa);
+  recibirDano(cantidad, bloqueando = false) {
+    const danoBase = Math.max(1, cantidad - this.defensa);
+    const danoReal = bloqueando ? Math.ceil(danoBase / 2) : danoBase;
     this.salud = Math.max(0, this.salud - danoReal);
     this.energia = Math.min(100, this.energia + 8);
     return danoReal;
   }
 
   /** Ataque normal: el que ataca llama a recibirDano() del otro (como en pelea_final.js). */
-  atacar(objetivo) {
-    const danoReal = objetivo.recibirDano(this.fuerza);
+  atacar(objetivo, bloqueando = false) {
+    const danoReal = objetivo.recibirDano(this.fuerza, bloqueando);
     this.energia = Math.min(100, this.energia + 12);
     return danoReal;
   }

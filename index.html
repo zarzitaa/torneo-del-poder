@@ -122,8 +122,8 @@
     .energia { height: 100%; width: 0%; background: linear-gradient(90deg,#2bb3ff,#7fd4ff);
       transition: width 0.15s; }
     .barra-lado.der .energia-contenedor { transform: scaleX(-1); }
-    .vs { font-weight: 900; font-size: 24px; color: var(--azure); align-self: center;
-      text-shadow: 0 2px 4px #000; }
+    .vs { font-weight: 900; font-size: 18px; color: var(--azure); align-self: center;
+      text-align: center; white-space: nowrap; text-shadow: 0 2px 4px #000; }
 
     /* Texto de daño flotante */
     .texto-dano {
@@ -234,14 +234,14 @@
     </div>
 
     <button id="btn-pelear" disabled>¡PELEAR!</button>
-    <div class="ayuda">J1: A/D moverse · J golpe · K especial &nbsp;|&nbsp; J2: ← → moverse · , golpe · . especial</div>
+    <div class="ayuda">J1: A/D moverse · W salto · J golpe · K especial · L bloqueo &nbsp;|&nbsp; J2: ← → moverse · , golpe · . especial</div>
   </section>
 
   <!-- ====================== PANTALLA 2: JUEGO ====================== -->
   <section id="pantalla-juego" class="oculto">
     <div id="hud"></div>
     <div id="lienzo-3d"><!-- acá Three.js inserta el <canvas> 3D --></div>
-    <div class="hint-controles">A/D moverse · J golpe · K especial (cargá la barra celeste)</div>
+    <div class="hint-controles">A/D moverse · W salto · J golpe · K especial · L bloqueo (cargá la barra celeste)</div>
     <div id="banner" class="oculto"></div>
   </section>
 
@@ -256,13 +256,13 @@
     IMPORTANTE: el orden importa. Cada archivo deja sus clases en `window`,
     y los de más abajo usan las de más arriba.
   -->
-  <script src="src/personajes.js"></script>
-  <script src="src/escenarios.js"></script>
-  <script src="src/sprite-artista.js"></script>
-  <script src="src/motor.js"></script>
-  <script src="src/escenario.js"></script>
-  <script src="src/controles.js"></script>
-  <script src="src/ui.js"></script>
-  <script src="src/main.js"></script>
+  <script src="src/personajes.js?v=2"></script>
+  <script src="src/escenarios.js?v=2"></script>
+  <script src="src/sprite-artista.js?v=2"></script>
+  <script src="src/motor.js?v=2"></script>
+  <script src="src/escenario.js?v=2"></script>
+  <script src="src/controles.js?v=2"></script>
+  <script src="src/ui.js?v=2"></script>
+  <script src="src/main.js?v=2"></script>
 </body>
 </html>

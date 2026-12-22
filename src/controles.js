@@ -31,8 +31,10 @@ class Controles {
     // Golpes/especiales = acciones de UN disparo (edge-triggered)
     if (e.code === "KeyJ") this.acciones.push({ jugador: "a", tipo: "atacar" });
     if (e.code === "KeyK") this.acciones.push({ jugador: "a", tipo: "especial" });
+    if (e.code === "KeyL" || e.key?.toLowerCase() === "l") this.acciones.push({ jugador: "a", tipo: "bloquear" });
     if (e.code === "Comma") this.acciones.push({ jugador: "b", tipo: "atacar" });
     if (e.code === "Period") this.acciones.push({ jugador: "b", tipo: "especial" });
+    if (e.code === "KeyW") this.acciones.push({ jugador: "a", tipo: "saltar" });
   }
 
   /** ¿Se está apretando una dirección? (se consulta cada fotograma) */

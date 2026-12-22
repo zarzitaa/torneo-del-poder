@@ -21,7 +21,8 @@ const RANGO_ATAQUE = 2.4;     // qué tan cerca hay que estar para pegar
 const COOLDOWN_ATAQUE = 0.45; // segundos entre golpe y golpe
 const DURACION_POSE = 0.25;   // cuánto dura la animación de un golpe
 const ATURDIDO_ESPECIAL = 0.5;// el especial aturde al rival medio segundo
-
+const GRAVEDAD = 18;
+const VELOCIDAD_SALTO = 8;
 /**
  * "Lado": envuelve a un Personaje con su posición, pose y temporizadores.
  * (Un objeto que agrupa el estado visible/movible de cada peleador.)
@@ -35,6 +36,10 @@ class Lado {
     this.poseTimer = 0;         // cuánto falta para volver a idle
     this.cooldown = 0;          // cuánto falta para poder pegar de nuevo
     this.aturdido = 0;          // cuánto falta para dejar de estar aturdido
+    this.x = x;
+    this.y = 0;
+    this.vy = 0;
+
   }
   estaOcupado() {
     // No puede moverse/atacar si está en medio de un golpe o aturdido.
@@ -52,10 +57,29 @@ class Combate {
     this.a = new Lado(p1, -3);
     this.b = new Lado(p2, 3);
     this.cpu = cpu;
-    this.estado = "pelea";   // "pelea" | "terminado"
-    this.ganador = null;     // se llena cuando alguien cae
+    this.estado = "pelea";   // "pelea" | "entreRounds" | "terminado"
+    this.round = 1;
+    this.roundsGanados = { a: 0, b: 0 };
+    this.ganadorRound = null;
+    this.ganador = null;     // ganador de la serie de rounds
     this.eventos = [];       // lista de cosas que pasaron este frame (para UI/sonido)
     this.iaTimer = 0;        // temporizador de decisiones de la CPU
+  }
+
+  /** Reinicia las posiciones y la vida, conservando el marcador. */
+  siguienteRound() {
+    if (this.estado !== "entreRounds") return;
+    const p1 = this.a.personaje;
+    const p2 = this.b.personaje;
+    p1.reset();
+    p2.reset();
+    this.a = new Lado(p1, -3);
+    this.b = new Lado(p2, 3);
+    this.round++;
+    this.ganadorRound = null;
+    this.iaTimer = 0;
+    this.eventos = [];
+    this.estado = "pelea";
   }
 
   /* ---------------------- ACCIONES (las pide el jugador) ------------------- */
@@ -82,15 +106,36 @@ class Combate {
     atacante.cooldown = COOLDOWN_ATAQUE;
 
     if (this._enRango(atacante, objetivo)) {
-      const dano = atacante.personaje.atacar(objetivo.personaje);
-      objetivo.pose = "golpeado";
-      objetivo.poseTimer = DURACION_POSE;
+      const bloqueando = objetivo.pose === "bloquear";
+      const dano = atacante.personaje.atacar(objetivo.personaje, bloqueando);
+      if (!bloqueando) {
+        objetivo.pose = "golpeado";
+        objetivo.poseTimer = DURACION_POSE;
+      }
       this.eventos.push({ tipo: "golpe", quien: cual, dano, x: objetivo.x });
       this._verificarKO(objetivo, cual);
     } else {
       this.eventos.push({ tipo: "fallo", quien: cual });
     }
   }
+
+  bloquear(cual) {
+      const lado = this[cual];
+
+      if (this.estado !== "pelea") return;
+      if (lado.estaOcupado()) return;
+
+      lado.pose = "bloquear";
+      lado.poseTimer = 2;
+    }
+    saltar(cual) {
+      const lado = this[cual];
+
+      if (this.estado !== "pelea") return;
+      if (lado.y > 0) return;
+
+      lado.vy = VELOCIDAD_SALTO;
+     }
 
   /** Intenta usar el especial (necesita la barra de energía llena). */
   especial(cual) {
@@ -127,6 +172,15 @@ class Combate {
     // actualizar(), así que sus eventos (golpe, ko) ya están en la lista; si la
     // vaciáramos acá, se perderían. El vaciado lo hace main.js al empezar el frame.
     for (const lado of [this.a, this.b]) {
+      if (lado.y > 0 || lado.vy > 0) {
+        lado.vy -= GRAVEDAD * dt;
+        lado.y += lado.vy * dt;
+
+        if (lado.y <= 0) {
+          lado.y = 0;
+          lado.vy = 0;
+        }
+      }
       // bajar temporizadores (nunca por debajo de 0)
       lado.cooldown = Math.max(0, lado.cooldown - dt);
       lado.aturdido = Math.max(0, lado.aturdido - dt);
@@ -157,11 +211,17 @@ class Combate {
     if (cpu.estaOcupado()) return;
 
     const distancia = Math.abs(cpu.x - this.a.x);
+    const dir = cpu.x >= this.a.x ? -1 : 1;
+    const decision = Math.random(); // un número entre 0 y 1
+
     if (distancia > RANGO_ATAQUE) {
-      // acercarse al jugador
-      const dir = cpu.x > this.a.x ? -1 : 1;
       this.mover("b", dir, dt * 5);
-    } else if (cpu.personaje.puedeEspecial() && Math.random() < 0.5) {
+    } else if (decision < 0.15) {
+      this.bloquear("b");
+    } else if (decision < 0.35) {
+      // Retroceder: invertir la dirección que apunta al rival.
+      this.mover("b", -dir, dt * 5);
+    } else if (cpu.personaje.puedeEspecial() && decision < 0.65) {
       this.especial("b");
     } else {
       this.atacar("b");
@@ -178,8 +238,15 @@ class Combate {
     if (!objetivo.personaje.estaVivo()) {
       objetivo.pose = "ko";
       objetivo.poseTimer = 9999;
-      this.estado = "terminado";
-      this.ganador = ganadorCual; // "a" o "b"
+      this.ganadorRound = ganadorCual;
+      this.roundsGanados[ganadorCual]++;
+
+      if (this.roundsGanados[ganadorCual] === 2) {
+        this.estado = "terminado";
+        this.ganador = ganadorCual;
+      } else {
+        this.estado = "entreRounds";
+      }
       this.eventos.push({ tipo: "ko", ganador: ganadorCual });
     }
   }

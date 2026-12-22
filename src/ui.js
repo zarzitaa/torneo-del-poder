@@ -223,7 +223,10 @@ class UI {
         <div class="vida-contenedor"><div class="vida" id="vida-a"></div></div>
         <div class="energia-contenedor"><div class="energia" id="energia-a"></div></div>
       </div>
-      <div class="vs">VS</div>
+      <div class="vs">
+        <div id="round-actual">Round 1</div>
+        <div id="marcador-rounds">0 - 0</div>
+      </div>
       <div class="barra-lado der">
         <div class="peleador-nombre">${combate.b.personaje.nombre}</div>
         <div class="vida-contenedor"><div class="vida" id="vida-b"></div></div>
@@ -233,6 +236,8 @@ class UI {
     this.vidaB = document.getElementById("vida-b");
     this.energiaA = document.getElementById("energia-a");
     this.energiaB = document.getElementById("energia-b");
+    this.roundActual = document.getElementById("round-actual");
+    this.marcadorRounds = document.getElementById("marcador-rounds");
   }
 
   actualizarHUD(combate) {
@@ -240,6 +245,8 @@ class UI {
     this.vidaB.style.width = (combate.b.personaje.porcentajeVida() * 100) + "%";
     this.energiaA.style.width = combate.a.personaje.energia + "%";
     this.energiaB.style.width = combate.b.personaje.energia + "%";
+    this.roundActual.textContent = `Round ${combate.round}`;
+    this.marcadorRounds.textContent = `${combate.roundsGanados.a} - ${combate.roundsGanados.b}`;
   }
 
   textoFlotante(texto, ladoDerecho, resaltado) {
@@ -251,18 +258,22 @@ class UI {
     setTimeout(() => el.remove(), 900);
   }
 
-  mostrarGanador(combate, alRevancha, alMenu) {
-    const g = combate.ganador === "a" ? combate.a.personaje : combate.b.personaje;
+  mostrarGanador(combate, alContinuar, alMenu) {
+    const final = combate.estado === "terminado";
+    const g = combate[combate.ganadorRound].personaje;
+    const titulo = final ? `¡Gana ${g.nombre} la pelea!` : `Gana ${g.nombre} el round ${combate.round}`;
+    const boton = final ? "Revancha" : "Siguiente round";
     this.banner.innerHTML = `
       <div class="ko">¡K.O.!</div>
-      <div class="ganador">Gana ${g.nombre}</div>
+      <div class="ganador">${titulo}</div>
+      <div>Marcador: ${combate.roundsGanados.a} - ${combate.roundsGanados.b}</div>
       <div class="frase">"${g.fraseGanador()}"</div>
       <div class="banner-botones">
-        <button id="btn-revancha">Revancha</button>
+        <button id="btn-revancha">${boton}</button>
         <button id="btn-menu">Elegir otros</button>
       </div>`;
     this.banner.classList.remove("oculto");
-    document.getElementById("btn-revancha").addEventListener("click", alRevancha);
+    document.getElementById("btn-revancha").addEventListener("click", alContinuar);
     document.getElementById("btn-menu").addEventListener("click", alMenu);
   }
 }
